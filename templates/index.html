@@ -4,7 +4,51 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Тренажёр общения с клиентами</title>
+
     <style>
+        /* ============================================================================
+           CSS ПЕРЕМЕННЫЕ ДЛЯ ТЁМНОЙ ТЕМЫ
+           ============================================================================ */
+        :root {
+            --bg: #f5f5f5;
+            --card-bg: #ffffff;
+            --text: #333333;
+            --text-secondary: #666666;
+            --accent: #2d5a7b;
+            --accent-hover: #1e3d54;
+            --success: #4a9b7f;
+            --success-hover: #3d7a65;
+            --error: #d9534f;
+            --border: #dddddd;
+            --input-bg: #ffffff;
+            --toast-bg: #4a9b7f;
+            --client-msg-bg: #fff5f5;
+            --improved-bg: #f0fff0;
+            --score-bg: #f0f0f0;
+            --ai-toggle-bg: #f0f7ff;
+            --shadow: rgba(0, 0, 0, 0.1);
+        }
+
+        [data-theme="dark"] {
+            --bg: #1a1a2e;
+            --card-bg: #16213e;
+            --text: #e8e8e8;
+            --text-secondary: #aaaaaa;
+            --accent: #4a9fd4;
+            --accent-hover: #5bb0e0;
+            --success: #5cb85c;
+            --success-hover: #4cae4c;
+            --error: #d9534f;
+            --border: #2d3a5a;
+            --input-bg: #1f2b47;
+            --toast-bg: #5cb85c;
+            --client-msg-bg: #2d1f2f;
+            --improved-bg: #1f2f2d;
+            --score-bg: #1f2b47;
+            --ai-toggle-bg: #1f2f40;
+            --shadow: rgba(0, 0, 0, 0.3);
+        }
+
         /* ============================================================================
            Базовые стили
            ============================================================================ */
@@ -16,26 +60,78 @@
 
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: #f5f5f5;
-            color: #333;
+            background: var(--bg);
+            color: var(--text);
             line-height: 1.6;
             padding: 20px;
+            transition: background 0.3s, color 0.3s;
         }
 
         .container {
             max-width: 800px;
             margin: 0 auto;
+            transition: all 0.3s;
+        }
+
+        .container.with-sidebar {
+            max-width: 1100px;
+        }
+
+        /* Заголовок с кнопкой темы */
+        .header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
         }
 
         h1 {
             text-align: center;
-            color: #2d5a7b;
-            margin-bottom: 30px;
+            color: var(--accent);
             font-size: 28px;
+            flex: 1;
+        }
+
+        /* Кнопка переключения темы */
+        .theme-toggle {
+            background: var(--card-bg);
+            border: 2px solid var(--border);
+            border-radius: 50%;
+            width: 45px;
+            height: 45px;
+            cursor: pointer;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            box-shadow: 0 2px 8px var(--shadow);
+        }
+
+        .theme-toggle:hover {
+            border-color: var(--accent);
+        }
+
+        /* Кнопка режима экзамена */
+        .exam-toggle {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .btn-exam {
+            background: linear-gradient(135deg, #ff6b6b, #ffa500);
+            color: white;
+            font-size: 18px;
+            padding: 12px 30px;
+        }
+
+        .btn-exam:hover {
+            background: linear-gradient(135deg, #ff5252, #ff9800);
         }
 
         h2 {
-            color: #2d5a7b;
+            color: var(--accent);
             font-size: 20px;
             margin-bottom: 15px;
         }
@@ -44,11 +140,12 @@
            Карточки блоков
            ============================================================================ */
         .card {
-            background: #fff;
+            background: var(--card-bg);
             border-radius: 10px;
             padding: 20px;
             margin-bottom: 15px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            box-shadow: 0 2px 8px var(--shadow);
+            transition: all 0.3s;
         }
 
         .card-header {
@@ -59,7 +156,7 @@
         }
 
         .card-number {
-            background: #2d5a7b;
+            background: var(--accent);
             color: white;
             width: 30px;
             height: 30px;
@@ -82,21 +179,23 @@
             display: block;
             margin-bottom: 5px;
             font-weight: 500;
-            color: #555;
+            color: var(--text-secondary);
         }
 
-        select, input[type="text"], textarea {
+        select, input[type="text"], textarea, input[type="datetime-local"] {
             width: 100%;
             padding: 12px;
-            border: 2px solid #ddd;
+            border: 2px solid var(--border);
             border-radius: 6px;
             font-size: 16px;
-            transition: border-color 0.3s;
+            transition: border-color 0.3s, background 0.3s;
+            background: var(--input-bg);
+            color: var(--text);
         }
 
         select:focus, input:focus, textarea:focus {
             outline: none;
-            border-color: #2d5a7b;
+            border-color: var(--accent);
         }
 
         textarea {
@@ -117,14 +216,14 @@
             display: flex;
             align-items: center;
             padding: 10px;
-            border: 2px solid #ddd;
+            border: 2px solid var(--border);
             border-radius: 6px;
             cursor: pointer;
             transition: all 0.3s;
         }
 
         .tone-option:hover {
-            border-color: #4a9b7f;
+            border-color: var(--success);
         }
 
         .tone-option input {
@@ -132,7 +231,7 @@
         }
 
         .tone-option input:checked + span {
-            color: #4a9b7f;
+            color: var(--success);
             font-weight: 500;
         }
 
@@ -150,36 +249,48 @@
         }
 
         .btn-primary {
-            background: #2d5a7b;
+            background: var(--accent);
             color: white;
         }
 
         .btn-primary:hover {
-            background: #1e3d54;
+            background: var(--accent-hover);
         }
 
         .btn-primary:disabled {
-            background: #aaa;
+            background: #999;
             cursor: not-allowed;
         }
 
         .btn-success {
-            background: #4a9b7f;
+            background: var(--success);
             color: white;
         }
 
         .btn-success:hover {
-            background: #3d7a65;
+            background: var(--success-hover);
         }
 
         .btn-copy {
-            background: #f0f0f0;
-            color: #333;
-            border: 1px solid #ddd;
+            background: var(--score-bg);
+            color: var(--text);
+            border: 1px solid var(--border);
         }
 
         .btn-copy:hover {
-            background: #e0e0e0;
+            background: var(--border);
+        }
+
+        /* Кнопки VK */
+        .btn-vk {
+            background: #4a76a8;
+            color: white;
+            font-size: 14px;
+            padding: 10px 16px;
+        }
+
+        .btn-vk:hover {
+            background: #3a5a80;
         }
 
         /* ============================================================================
@@ -189,10 +300,10 @@
             display: flex;
             align-items: center;
             padding: 10px 15px;
-            background: #f0f7ff;
+            background: var(--ai-toggle-bg);
             border-radius: 6px;
             margin-bottom: 15px;
-            border: 1px solid #2d5a7b;
+            border: 1px solid var(--accent);
         }
 
         .ai-toggle input {
@@ -203,18 +314,18 @@
         }
 
         .ai-toggle span {
-            color: #2d5a7b;
+            color: var(--accent);
             font-weight: 500;
         }
 
         .api-status {
             font-size: 12px;
-            color: #666;
+            color: var(--text-secondary);
             margin-left: auto;
         }
 
         .api-status.active {
-            color: #4a9b7f;
+            color: var(--success);
         }
 
         /* ============================================================================
@@ -222,8 +333,8 @@
            ============================================================================ */
         .client-message {
             padding: 15px;
-            background: #fff5f5;
-            border-left: 4px solid #d9534f;
+            background: var(--client-msg-bg);
+            border-left: 4px solid var(--error);
             border-radius: 4px;
             margin-top: 15px;
             display: none;
@@ -235,14 +346,14 @@
 
         .client-message .label {
             font-size: 12px;
-            color: #666;
+            color: var(--text-secondary);
             text-transform: uppercase;
             margin-bottom: 5px;
         }
 
         .client-message .text {
             font-size: 16px;
-            color: #333;
+            color: var(--text);
         }
 
         /* ============================================================================
@@ -259,7 +370,7 @@
         .score-display {
             text-align: center;
             padding: 20px;
-            background: #f0f0f0;
+            background: var(--score-bg);
             border-radius: 8px;
             margin-bottom: 20px;
         }
@@ -267,17 +378,45 @@
         .score-value {
             font-size: 48px;
             font-weight: bold;
-            color: #2d5a7b;
+            color: var(--accent);
         }
 
         .score-label {
             font-size: 14px;
-            color: #666;
+            color: var(--text-secondary);
         }
 
-        .score-good { color: #4a9b7f; }
+        .score-good { color: var(--success); }
         .score-mid { color: #f0ad4e; }
-        .score-bad { color: #d9534f; }
+        .score-bad { color: var(--error); }
+
+        /* Расширенная оценка для экзамена */
+        .detailed-scores {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .detailed-score-item {
+            background: var(--score-bg);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .detailed-score-item .label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .detailed-score-item .value {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--accent);
+        }
 
         .recommendations {
             margin-bottom: 20px;
@@ -285,7 +424,7 @@
 
         .recommendations h3 {
             font-size: 16px;
-            color: #333;
+            color: var(--text);
             margin-bottom: 10px;
         }
 
@@ -302,14 +441,14 @@
 
         .recommendations li::before {
             content: "•";
-            color: #d9534f;
+            color: var(--error);
             position: absolute;
             left: 5px;
         }
 
         .improved-response {
-            background: #f0fff0;
-            border: 1px solid #4a9b7f;
+            background: var(--improved-bg);
+            border: 1px solid var(--success);
             border-radius: 6px;
             padding: 15px;
             margin-bottom: 15px;
@@ -317,7 +456,7 @@
 
         .improved-response h3 {
             font-size: 16px;
-            color: #4a9b7f;
+            color: var(--success);
             margin-bottom: 10px;
         }
 
@@ -325,20 +464,27 @@
             white-space: pre-wrap;
             font-family: inherit;
             font-size: 14px;
-            color: #333;
+            color: var(--text);
         }
 
-        .copy-section {
+        /* Кнопки действий */
+        .action-buttons {
             display: flex;
-            align-items: center;
+            flex-wrap: wrap;
             gap: 10px;
+            margin-top: 15px;
+        }
+
+        .action-buttons .btn {
+            flex: 1;
+            min-width: 150px;
         }
 
         /* ============================================================================
            Сообщения об ошибках
            ============================================================================ */
         .error-message {
-            color: #d9534f;
+            color: var(--error);
             font-size: 14px;
             margin-top: 5px;
             display: none;
@@ -349,20 +495,21 @@
         }
 
         /* ============================================================================
-           Уведомление о копировании (toast)
+           Уведомление (toast)
            ============================================================================ */
         .toast {
             position: fixed;
             bottom: 30px;
             right: 30px;
-            background: #4a9b7f;
+            background: var(--toast-bg);
             color: white;
             padding: 15px 25px;
             border-radius: 6px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            box-shadow: 0 4px 12px var(--shadow);
             transform: translateY(100px);
             opacity: 0;
             transition: all 0.3s;
+            z-index: 1000;
         }
 
         .toast.visible {
@@ -371,10 +518,228 @@
         }
 
         /* ============================================================================
+           Подсказки наставника
+           ============================================================================ */
+        .hint-block {
+            display: none;
+            padding: 12px 15px;
+            background: linear-gradient(135deg, #fff9c4, #fff59d);
+            border-radius: 6px;
+            margin-top: 10px;
+            border-left: 4px solid #ffc107;
+        }
+
+        .hint-block.visible {
+            display: flex;
+            align-items: center;
+        }
+
+        [data-theme="dark"] .hint-block {
+            background: linear-gradient(135deg, #3d3d00, #4a4a00);
+        }
+
+        .hint-icon {
+            font-size: 24px;
+            margin-right: 10px;
+        }
+
+        .hint-text {
+            font-size: 14px;
+            color: #333;
+        }
+
+        [data-theme="dark"] .hint-text {
+            color: #e8e8e8;
+        }
+
+        /* ============================================================================
+           Таймер экзамена
+           ============================================================================ */
+        .exam-timer {
+            display: none;
+            text-align: center;
+            padding: 15px;
+            background: var(--error);
+            color: white;
+            border-radius: 8px;
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .exam-timer.visible {
+            display: block;
+        }
+
+        .exam-timer.warning {
+            background: #ff9800;
+            animation: pulse 1s infinite;
+        }
+
+        .exam-timer.danger {
+            background: #f44336;
+            animation: pulse 0.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        /* ============================================================================
+           Боковая панель кейсов
+           ============================================================================ */
+        .sidebar-toggle {
+            position: fixed;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: var(--accent);
+            color: white;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 2px 10px var(--shadow);
+            z-index: 100;
+            border: none;
+        }
+
+        .sidebar-toggle:hover {
+            background: var(--accent-hover);
+        }
+
+        .sidebar {
+            position: fixed;
+            right: -400px;
+            top: 0;
+            width: 380px;
+            height: 100vh;
+            background: var(--card-bg);
+            box-shadow: -2px 0 10px var(--shadow);
+            transition: right 0.3s;
+            z-index: 200;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .sidebar.open {
+            right: 0;
+        }
+
+        .sidebar h2 {
+            margin-bottom: 20px;
+        }
+
+        .sidebar-search {
+            width: 100%;
+            margin-bottom: 15px;
+            padding: 10px;
+            border: 2px solid var(--border);
+            border-radius: 6px;
+            background: var(--input-bg);
+            color: var(--text);
+        }
+
+        .tag-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .tag-filter {
+            padding: 5px 10px;
+            background: var(--ai-toggle-bg);
+            border: 1px solid var(--accent);
+            border-radius: 15px;
+            font-size: 12px;
+            cursor: pointer;
+            color: var(--accent);
+        }
+
+        .tag-filter:hover, .tag-filter.active {
+            background: var(--accent);
+            color: white;
+        }
+
+        .case-card {
+            background: var(--score-bg);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .case-card:hover {
+            box-shadow: 0 2px 8px var(--shadow);
+        }
+
+        .case-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .case-card-type {
+            font-weight: bold;
+            color: var(--accent);
+        }
+
+        .case-card-score {
+            font-weight: bold;
+            font-size: 18px;
+        }
+
+        .case-card-category {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .case-card-tags {
+            font-size: 11px;
+            color: var(--success);
+            margin-top: 5px;
+        }
+
+        .case-card-details {
+            display: none;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border);
+        }
+
+        .case-card-details.open {
+            display: block;
+        }
+
+        .case-card-details p {
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+
+        .close-sidebar {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--text);
+        }
+
+        /* ============================================================================
            Адаптивность
            ============================================================================ */
         @media (max-width: 600px) {
-            .tone-options {
+            .tone-options, .detailed-scores {
                 grid-template-columns: 1fr;
             }
 
@@ -385,20 +750,72 @@
             .container {
                 padding: 0 10px;
             }
+
+            .sidebar {
+                width: 100%;
+                right: -100%;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+            }
+
+            .action-buttons .btn {
+                width: 100%;
+            }
         }
     </style>
 </head>
 <body>
-    <div class="container">
-        <h1>Тренажёр общения со сложными клиентами</h1>
+    <!-- Кнопка открытия боковой панели -->
+    <button class="sidebar-toggle" onclick="toggleSidebar()" title="Мои кейсы">
+        📚
+    </button>
+
+    <!-- Боковая панель -->
+    <div class="sidebar" id="sidebar">
+        <button class="close-sidebar" onclick="toggleSidebar()">×</button>
+        <h2>📚 Мои кейсы</h2>
+        <input type="text" class="sidebar-search" placeholder="Поиск по кейсам..." id="caseSearch" oninput="searchCases()">
+        <div class="tag-filters" id="tagFilters">
+            <span class="tag-filter" onclick="filterByTag('')">Все</span>
+            <span class="tag-filter" onclick="filterByTag('агрессивный')">Агрессивный</span>
+            <span class="tag-filter" onclick="filterByTag('пассивно')">Пассивный</span>
+            <span class="tag-filter" onclick="filterByTag('скидку')">Скидка</span>
+            <span class="tag-filter" onclick="filterByTag('нетерпеливый')">Нетерпеливый</span>
+        </div>
+        <div id="casesList">
+            <!-- Кейсы загрузятся через JS -->
+        </div>
+    </div>
+
+    <div class="container" id="mainContainer">
+        <!-- Кнопка режима экзамена -->
+        <div class="exam-toggle">
+            <button class="btn btn-exam" onclick="toggleExamMode()">
+                🎯 Режим экзамена
+            </button>
+        </div>
+
+        <div class="header-row">
+            <h1>Тренажёр общения со сложными клиентами</h1>
+            <button class="theme-toggle" onclick="toggleTheme()" title="Сменить тему">
+                🌙
+            </button>
+        </div>
+
+        <!-- Таймер экзамена -->
+        <div class="exam-timer" id="examTimer">
+            03:00
+        </div>
 
         <!-- Блок 1: Настройки клиента -->
-        <div class="card">
+        <div class="card" id="settingsCard">
             <div class="card-header">
                 <h2><span class="card-number">1</span>Настройки клиента</h2>
             </div>
 
-            <div class="form-group">
+            <div class="form-group" id="clientTypeGroup">
                 <label for="client_type">Тип клиента</label>
                 <select id="client_type">
                     <option value="">Выберите тип клиента</option>
@@ -412,7 +829,7 @@
                 <div class="error-message" id="error_type"></div>
             </div>
 
-            <div class="form-group">
+            <div class="form-group" id="categoryGroup">
                 <label for="category">Категория</label>
                 <select id="category">
                     <option value="">Выберите категорию</option>
@@ -425,7 +842,7 @@
                 <div class="error-message" id="error_category"></div>
             </div>
 
-            <div class="form-group">
+            <div class="form-group" id="clientNameGroup">
                 <label for="client_name">Имя клиента *</label>
                 <input type="text" id="client_name" placeholder="Введите имя клиента">
                 <div class="error-message" id="error_name"></div>
@@ -468,8 +885,14 @@
 
             <div class="form-group">
                 <label for="user_response">Ваш ответ клиенту</label>
-                <textarea id="user_response" placeholder="Напишите ваш ответ на сообщение клиента..."></textarea>
+                <textarea id="user_response" placeholder="Напишите ваш ответ на сообщение клиента..." oninput="onResponseTyping()"></textarea>
                 <div class="error-message" id="error_response"></div>
+            </div>
+
+            <!-- Подсказка наставника -->
+            <div class="hint-block" id="hintBlock">
+                <span class="hint-icon">💡</span>
+                <span class="hint-text" id="hintText"></span>
             </div>
 
             <div class="form-group">
@@ -511,6 +934,26 @@
                 <div class="score-label">из 10</div>
             </div>
 
+            <!-- Расширенная оценка для экзамена -->
+            <div class="detailed-scores" id="detailedScores" style="display: none;">
+                <div class="detailed-score-item">
+                    <div class="label">Тон</div>
+                    <div class="value" id="scoreTone">0</div>
+                </div>
+                <div class="detailed-score-item">
+                    <div class="label">Эмпатия</div>
+                    <div class="value" id="scoreEmpathy">0</div>
+                </div>
+                <div class="detailed-score-item">
+                    <div class="label">Структура</div>
+                    <div class="value" id="scoreStructure">0</div>
+                </div>
+                <div class="detailed-score-item">
+                    <div class="label">Профессионализм</div>
+                    <div class="value" id="scoreProfessionalism">0</div>
+                </div>
+            </div>
+
             <!-- Рекомендации -->
             <div class="recommendations">
                 <h3>Рекомендации:</h3>
@@ -523,9 +966,27 @@
                 <pre id="improved_response_text"></pre>
             </div>
 
-            <!-- Кнопка копирования -->
-            <div class="copy-section">
+            <!-- Кнопки действий -->
+            <div class="action-buttons">
                 <button class="btn btn-copy" onclick="copyImproved()">Скопировать</button>
+                <button class="btn btn-vk" onclick="saveToVK()">Сохранить в ВКонтакте</button>
+                <button class="btn btn-vk" onclick="shareToVK()">Поделиться с коллегой</button>
+                <button class="btn btn-vk" onclick="scheduleReview()">Запланировать повторение</button>
+                <button class="btn btn-vk" onclick="exportPDF()">📄 Скачать PDF</button>
+                <button class="btn btn-primary" onclick="saveCase()">Сохранить кейс</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно для отложенной тренировки -->
+    <div id="scheduleModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 500;">
+        <div style="background: var(--card-bg); max-width: 400px; margin: 100px auto; padding: 20px; border-radius: 10px;">
+            <h3>Запланировать повторение</h3>
+            <p style="margin: 15px 0;">Выберите дату и время:</p>
+            <input type="datetime-local" id="scheduleDateTime" style="width: 100%; margin-bottom: 15px;">
+            <div style="display: flex; gap: 10px;">
+                <button class="btn btn-success" onclick="confirmSchedule()">Запланировать</button>
+                <button class="btn btn-copy" onclick="closeScheduleModal()">Отмена</button>
             </div>
         </div>
     </div>
@@ -534,188 +995,593 @@
     <div class="toast" id="toast">Скопировано!</div>
 
     <script>
-        // Текущие данные клиента
+        // Глобальный обработчик ошибок
+        window.onerror = function(msg, url, line, col, error) {
+            console.log('Global error:', msg, 'at line', line);
+            return false;
+        };
+
+        // ========================================================================
+        // ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ
+        // ========================================================================
+
         let currentClientData = null;
+        let examMode = false;
+        let examTimerInterval = null;
+        let hintTimeout = null;
+        let currentTags = [];
 
         // ========================================================================
-        // Функция генерации клиента
+        // ИНИЦИАЛИЗАЦИЯ ПРИ ЗАГРУЗКЕ
         // ========================================================================
-        function generateClient() {
-            const clientType = document.getElementById('client_type').value;
-            const category = document.getElementById('category').value;
-            const clientName = document.getElementById('client_name').value.trim();
-            const useAi = document.getElementById('use_ai').checked;
 
-            // Сброс ошибок
-            hideErrors(['error_type', 'error_category', 'error_name', 'error_generate']);
-
-            // Валидация
-            let hasError = false;
-
-            if (!clientType) {
-                showError('error_type', 'Выберите тип клиента');
-                hasError = true;
+        window.onload = function() {
+            // Загрузка сохранённой темы
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                document.querySelector('.theme-toggle').textContent = '☀️';
             }
 
-            if (!category) {
-                showError('error_category', 'Выберите категорию');
-                hasError = true;
+            // Загрузка кейсов
+            loadCases();
+        };
+
+        // ========================================================================
+        // ТЁМНАЯ ТЕМА
+        // ========================================================================
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            const btn = document.querySelector('.theme-toggle');
+
+            if (html.getAttribute('data-theme') === 'dark') {
+                html.removeAttribute('data-theme');
+                localStorage.setItem('theme', 'light');
+                btn.textContent = '🌙';
+            } else {
+                html.setAttribute('data-theme', 'dark');
+                localStorage.setItem('theme', 'dark');
+                btn.textContent = '☀️';
             }
-
-            if (!clientName) {
-                showError('error_name', 'Введите имя клиента');
-                hasError = true;
-            }
-
-            if (hasError) return;
-
-            // Блокируем кнопку на время запроса
-            const btn = document.getElementById('btn_generate');
-            btn.disabled = true;
-            btn.textContent = 'Генерация...';
-
-            // Отправка запроса
-            fetch('/generate', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    client_type: clientType,
-                    category: category,
-                    client_name: clientName,
-                    use_ai: useAi
-                })
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.error) {
-                    showError('error_generate', data.error);
-                    return;
-                }
-
-                // Показываем сообщение клиента
-                currentClientData = data;
-                document.getElementById('client_message_text').textContent = data.client_message;
-                document.getElementById('client_message_block').classList.add('visible');
-
-                // Очищаем поле ответа и результаты
-                document.getElementById('user_response').value = '';
-                document.getElementById('result_block').classList.remove('visible');
-            })
-            .catch(err => {
-                showError('error_generate', 'Ошибка при генерации: ' + err.message);
-            })
-            .finally(() => {
-                btn.disabled = false;
-                btn.textContent = 'Сгенерировать клиента';
-            });
         }
 
         // ========================================================================
-        // Функция оценки ответа
+        // БОКОВАЯ ПАНЕЛЬ
         // ========================================================================
-        function evaluateResponse() {
-            const userResponse = document.getElementById('user_response').value.trim();
-            const tone = document.querySelector('input[name="tone"]:checked').value;
-            const useAi = document.getElementById('use_ai').checked;
 
-            // Сброс ошибок
-            hideErrors(['error_response']);
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const container = document.getElementById('mainContainer');
 
-            // Валидация
-            if (!userResponse) {
-                showError('error_response', 'Введите ваш ответ');
+            sidebar.classList.toggle('open');
+            container.classList.toggle('with-sidebar');
+        }
+
+        function loadCases() {
+            fetch('/api/cases')
+                .then(response => response.json())
+                .then(cases => {
+                    renderCases(cases);
+                })
+                .catch(err => console.error('Ошибка загрузки кейсов:', err));
+        }
+
+        function renderCases(cases) {
+            const list = document.getElementById('casesList');
+            list.innerHTML = '';
+
+            if (cases.length === 0) {
+                list.innerHTML = '<p style="text-align: center; color: var(--text-secondary);">Кейсов пока нет</p>';
                 return;
             }
 
-            if (!currentClientData) {
-                showError('error_response', 'Сначала сгенерируйте клиента');
+            cases.forEach(caseItem => {
+                const card = document.createElement('div');
+                card.className = 'case-card';
+                card.innerHTML = `
+                    <div class="case-card-header">
+                        <span class="case-card-type">${caseItem.client_type}</span>
+                        <span class="case-card-score">${caseItem.score}/10</span>
+                    </div>
+                    <div class="case-card-category">${caseItem.category} • ${caseItem.client_name}</div>
+                    <div class="case-card-tags">${caseItem.tags || ''}</div>
+                    <div class="case-card-details" id="case-details-${caseItem.id}">
+                        <p><strong>Сообщение:</strong> ${caseItem.client_message}</p>
+                        <p><strong>Мой ответ:</strong> ${caseItem.user_answer}</p>
+                        <p><strong>Эталон:</strong> ${caseItem.improved_answer}</p>
+                    </div>
+                `;
+                card.onclick = function() {
+                    document.getElementById(`case-details-${caseItem.id}`).classList.toggle('open');
+                };
+                list.appendChild(card);
+            });
+        }
+
+        function filterByTag(tag) {
+            const filters = document.querySelectorAll('.tag-filter');
+            filters.forEach(f => f.classList.remove('active'));
+
+            if (tag) {
+                event.target.classList.add('active');
+            }
+
+            const url = tag ? `/api/cases?tag=${tag}` : '/api/cases';
+            fetch(url)
+                .then(response => response.json())
+                .then(cases => renderCases(cases));
+        }
+
+        function searchCases() {
+            const query = document.getElementById('caseSearch').value;
+            if (!query) {
+                loadCases();
                 return;
             }
 
-            // Блокируем кнопку
-            const btn = document.getElementById('btn_evaluate');
-            btn.disabled = true;
-            btn.textContent = 'Оценка...';
+            fetch(`/api/cases/search?q=${encodeURIComponent(query)}`)
+                .then(response => response.json())
+                .then(cases => renderCases(cases));
+        }
 
-            // Отправка запроса
-            fetch('/evaluate', {
+        // ========================================================================
+        // РЕЖИМ ЭКЗАМЕНА
+        // ========================================================================
+
+        function toggleExamMode() {
+            examMode = !examMode;
+
+            const settingsCard = document.getElementById('settingsCard');
+            const clientTypeGroup = document.getElementById('clientTypeGroup');
+            const categoryGroup = document.getElementById('categoryGroup');
+            const btnGenerate = document.getElementById('btn_generate');
+            const timer = document.getElementById('examTimer');
+            const examBtn = document.querySelector('.btn-exam');
+
+            if (examMode) {
+                // Скрываем настройки типа клиента
+                clientTypeGroup.style.display = 'none';
+                btnGenerate.textContent = 'Начать экзамен';
+                timer.classList.add('visible');
+                examBtn.textContent = 'Выйти из экзамена';
+                examBtn.style.background = 'linear-gradient(135deg, #6c757d, #495057)';
+
+                // Очищаем поля
+                clearForm();
+            } {
+                // Показываем настройки
+                clientTypeGroup.style.display = 'block';
+                categoryGroup.style.display = 'block';
+                btnGenerate.textContent = 'Сгенерировать клиента';
+                timer.classList.remove('visible');
+                examBtn.textContent = '🎯 Режим экзамена';
+                examBtn.style.background = '';
+
+                // Останавливаем таймер
+                if (examTimerInterval) {
+                    clearInterval(examTimerInterval);
+                    examTimerInterval = null;
+                }
+            }
+        }
+
+        function startExamTimer() {
+            let timeLeft = 180; // 3 минуты
+            const timer = document.getElementById('examTimer');
+
+            examTimerInterval = setInterval(() => {
+                timeLeft--;
+                const minutes = Math.floor(timeLeft / 60);
+                const seconds = timeLeft % 60;
+                timer.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+
+                // Цветовая индикация
+                if (timeLeft <= 60) {
+                    timer.classList.add('danger');
+                    timer.classList.remove('warning');
+                } else if (timeLeft <= 120) {
+                    timer.classList.add('warning');
+                }
+
+                if (timeLeft <= 0) {
+                    clearInterval(examTimerInterval);
+                    timer.textContent = "Время вышло!";
+                    autoSubmitExam();
+                }
+            }, 1000);
+        }
+
+        function autoSubmitExam() {
+            const response = document.getElementById('user_response').value;
+            if (response) {
+                evaluateResponse();
+            }
+        }
+
+        // ========================================================================
+        // РЕЖИМ НАСТАВНИКА (ПОДСКАЗКИ)
+        // ========================================================================
+
+        function onResponseTyping() {
+            // Очищаем предыдущий таймер
+            if (hintTimeout) {
+                clearTimeout(hintTimeout);
+            }
+
+            // Запускаем новый таймер на 1.5 секунды
+            hintTimeout = setTimeout(() => {
+                getHint();
+            }, 1500);
+        }
+
+        function getHint() {
+            const userResponse = document.getElementById('user_response').value;
+            const clientName = currentClientData ? currentClientData.client_name : 'Клиент';
+
+            if (!userResponse.trim()) return;
+
+            fetch('/api/hint', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     user_response: userResponse,
-                    client_name: currentClientData.client_name,
-                    client_type: currentClientData.client_type,
-                    tone: tone,
-                    use_ai: useAi
+                    client_name: clientName
                 })
             })
             .then(response => response.json())
             .then(data => {
-                if (data.error) {
-                    showError('error_response', data.error);
-                    return;
+                if (data.hint) {
+                    const hintBlock = document.getElementById('hintBlock');
+                    const hintText = document.getElementById('hintText');
+                    hintText.textContent = data.hint;
+                    hintBlock.classList.add('visible');
                 }
-
-                // Показываем результаты
-                showResults(data);
             })
-            .catch(err => {
-                showError('error_response', 'Ошибка при оценке: ' + err.message);
-            })
-            .finally(() => {
-                btn.disabled = false;
-                btn.textContent = 'Проверить ответ';
-            });
+            .catch(err => console.error('Ошибка получения подсказки:', err));
         }
 
         // ========================================================================
-        // Отображение результатов
+        // ГЕНЕРАЦИЯ КЛИЕНТА
         // ========================================================================
-        function showResults(data) {
-            const resultBlock = document.getElementById('result_block');
-            const scoreDisplay = document.getElementById('score_display');
-            const scoreValue = document.getElementById('score_value');
-            const recommendationsList = document.getElementById('recommendations_list');
-            const improvedText = document.getElementById('improved_response_text');
 
-            // Установка оценки
-            scoreValue.textContent = data.score;
-            scoreValue.className = 'score-value';
-            if (data.score >= 7) {
-                scoreValue.classList.add('score-good');
-            } else if (data.score >= 4) {
-                scoreValue.classList.add('score-mid');
-            } else {
-                scoreValue.classList.add('score-bad');
-            }
+        function generateClient() {
+            if (examMode) {
+                // Режим экзамена - случайный клиент
+                fetch('/exam/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        showError('error_generate', data.error);
+                        return;
+                    }
 
-            // Рекомендации
-            recommendationsList.innerHTML = '';
-            if (data.recommendations && data.recommendations.length > 0) {
-                data.recommendations.forEach(rec => {
-                    const li = document.createElement('li');
-                    li.textContent = rec;
-                    recommendationsList.appendChild(li);
+                    currentClientData = data;
+                    document.getElementById('client_message_text').textContent = data.client_message;
+                    document.getElementById('client_message_block').classList.add('visible');
+
+                    // Запускаем таймер
+                    startExamTimer();
+
+                    // Очищаем поле ответа и результаты
+                    document.getElementById('user_response').value = '';
+                    document.getElementById('result_block').classList.remove('visible');
                 });
             } else {
-                const li = document.createElement('li');
+                // Обычный режим
+                const clientType = document.getElementById('client_type').value;
+                const category = document.getElementById('category').value;
+                const clientName = document.getElementById('client_name').value.trim();
+                const useAi = document.getElementById('use_ai').checked;
+
+                hideErrors(['error_type', 'error_category', 'error_name', 'error_generate']);
+
+                let hasError = false;
+                if (!clientType) { showError('error_type', 'Выберите тип клиента'); hasError = true; }
+                if (!category) { showError('error_category', 'Выберите категорию'); hasError = true; }
+                if (!clientName) { showError('error_name', 'Введите имя клиента'); hasError = true; }
+                if (hasError) return;
+
+                const btn = document.getElementById('btn_generate');
+                btn.disabled = true;
+                btn.textContent = 'Генерация...';
+
+                fetch('/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        client_type: clientType,
+                        category: category,
+                        client_name: clientName,
+                        use_ai: useAi
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        showError('error_generate', data.error);
+                        return;
+                    }
+
+                    currentClientData = data;
+                    document.getElementById('client_message_text').textContent = data.client_message;
+                    document.getElementById('client_message_block').classList.add('visible');
+
+                    document.getElementById('user_response').value = '';
+                    document.getElementById('result_block').classList.remove('visible');
+                })
+                .catch(err => showError('error_generate', 'Ошибка: ' + err.message))
+                .finally(() => {
+                    btn.disabled = false;
+                    btn.textContent = 'Сгенерировать клиента';
+                });
+            }
+        }
+
+        // ========================================================================
+        // ОЦЕНКА ОТВЕТА
+        // ========================================================================
+
+        function evaluateResponse() {
+            var userResponse = document.getElementById('user_response').value.trim();
+            var tone = document.querySelector('input[name="tone"]:checked').value;
+            var useAi = document.getElementById('use_ai') ? document.getElementById('use_ai').checked : false;
+
+            document.getElementById('error_response').textContent = '';
+            document.getElementById('error_response').classList.remove('visible');
+
+            if (!userResponse) {
+                document.getElementById('error_response').textContent = 'Введите ваш ответ';
+                document.getElementById('error_response').classList.add('visible');
+                return;
+            }
+
+            if (!currentClientData) {
+                document.getElementById('error_response').textContent = 'Сначала сгенерируйте клиента';
+                document.getElementById('error_response').classList.add('visible');
+                return;
+            }
+
+            if (examMode && examTimerInterval) {
+                clearInterval(examTimerInterval);
+                examTimerInterval = null;
+            }
+
+            var btn = document.getElementById('btn_evaluate');
+            btn.disabled = true;
+            btn.textContent = 'Оценка...';
+
+            var xhr = new XMLHttpRequest();
+            xhr.open('POST', '/evaluate', true);
+            xhr.setRequestHeader('Content-Type', 'application/json');
+            
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState === 4) {
+                    btn.disabled = false;
+                    btn.textContent = 'Проверить ответ';
+                    
+                    if (xhr.status === 200) {
+                        var data = JSON.parse(xhr.responseText);
+                        showResults(data);
+                    } else {
+                        document.getElementById('error_response').textContent = 'Ошибка сервера: ' + xhr.status;
+                        document.getElementById('error_response').classList.add('visible');
+                    }
+                }
+            };
+
+            xhr.send(JSON.stringify({
+                user_response: userResponse,
+                client_name: currentClientData.client_name,
+                client_type: currentClientData.client_type || currentClientData.secret_type,
+                tone: tone,
+                use_ai: useAi,
+                exam_mode: examMode
+            }));
+        }
+
+        function showResults(data) {
+            var resultBlock = document.getElementById('result_block');
+            var scoreValue = document.getElementById('score_value');
+
+            scoreValue.textContent = data.score;
+            scoreValue.className = 'score-value';
+            if (data.score >= 7) scoreValue.classList.add('score-good');
+            else if (data.score >= 4) scoreValue.classList.add('score-mid');
+            else scoreValue.classList.add('score-bad');
+
+            var detailedScores = document.getElementById('detailedScores');
+            if (examMode && data.detailed_scores) {
+                detailedScores.style.display = 'grid';
+                document.getElementById('scoreTone').textContent = data.detailed_scores.tone;
+                document.getElementById('scoreEmpathy').textContent = data.detailed_scores.empathy;
+                document.getElementById('scoreStructure').textContent = data.detailed_scores.structure;
+                document.getElementById('scoreProfessionalism').textContent = data.detailed_scores.professionalism;
+            } else {
+                detailedScores.style.display = 'none';
+            }
+
+            var recommendationsList = document.getElementById('recommendations_list');
+            recommendationsList.innerHTML = '';
+            if (data.recommendations && data.recommendations.length > 0) {
+                for (var i = 0; i < data.recommendations.length; i++) {
+                    var li = document.createElement('li');
+                    li.textContent = data.recommendations[i];
+                    recommendationsList.appendChild(li);
+                }
+            } else {
+                var li = document.createElement('li');
                 li.textContent = 'Отличный ответ! Рекомендаций нет.';
                 recommendationsList.appendChild(li);
             }
 
-            // Улучшенный ответ
-            improvedText.textContent = data.improved_response;
+            document.getElementById('improved_response_text').textContent = data.improved_response;
 
-            // Показываем блок
+            var userAnswer = document.getElementById('user_response').value;
+            window.lastResultData = data;
+            window.lastResultData.user_answer = userAnswer;
+            currentClientData.user_answer = userAnswer;
+
             resultBlock.classList.add('visible');
-
-            // Прокрутка к результату
             resultBlock.scrollIntoView({ behavior: 'smooth' });
         }
 
         // ========================================================================
-        // Копирование улучшенного ответа
+        // СОХРАНЕНИЕ КЕЙСА
         // ========================================================================
+
+        function saveCase() {
+            if (!currentClientData || !window.lastResultData) {
+                showToast('Сначала пройдите тренировку');
+                return;
+            }
+
+            const data = {
+                client_type: currentClientData.client_type || currentClientData.secret_type || 'Неизвестно',
+                category: currentClientData.category || 'Другое',
+                client_name: currentClientData.client_name,
+                client_message: currentClientData.client_message,
+                user_answer: document.getElementById('user_response').value,
+                score: window.lastResultData.score,
+                improved_answer: window.lastResultData.improved_response,
+                exam_mode: examMode,
+                exam_scores: examMode ? window.lastResultData.detailed_scores : null
+            };
+
+            fetch('/api/cases/save', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    showToast('Кейс сохранён!');
+                    loadCases();
+                }
+            })
+            .catch(err => showToast('Ошибка сохранения'));
+        }
+
+        // ========================================================================
+        // VK ИНТЕГРАЦИЯ
+        // ========================================================================
+
+        function saveToVK() {
+            // TODO: Реализовать сохранение в группу VK
+            showToast('Функция скоро будет доступна');
+        }
+
+        function shareToVK() {
+            if (!currentClientData || !window.lastResultData) {
+                showToast('Сначала пройдите тренировку');
+                return;
+            }
+
+            var userAnswer = document.getElementById('user_response').value;
+            var improvedAnswer = window.lastResultData.improved_response;
+
+            var text = '📚 Разобранный кейс\n\n';
+            text += '👤 Клиент: ' + (currentClientData.client_name || 'Клиент') + '\n';
+            text += '📋 Тип: ' + (currentClientData.client_type || currentClientData.secret_type || 'Агрессивный') + '\n';
+            text += '📁 Категория: ' + (currentClientData.category || 'Другое') + '\n';
+            text += '⭐ Оценка: ' + window.lastResultData.score + '/10\n\n';
+            text += '💬 Сообщение клиента:\n' + currentClientData.client_message + '\n\n';
+            text += '✍️ Мой ответ:\n' + userAnswer + '\n\n';
+            text += '📝 Эталонный ответ:\n' + improvedAnswer + '\n\n';
+            text += '#тренеровка #клиенты #ньюанс';
+
+            // Показываем текст в модальном окне
+            var modal = document.createElement('div');
+            modal.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);z-index:9999;display:flex;align-items:center;justify-content:center;';
+            modal.innerHTML = '<div style="background:white;padding:20px;border-radius:10px;max-width:600px;max-height:80vh;overflow-y:auto;font-size:14px;line-height:1.5;white-space:pre-wrap;">' + 
+                '<h3 style="margin-top:0;">Текст для отправки в VK</h3>' +
+                '<pre style="background:#f5f5f5;padding:15px;white-space:pre-wrap;overflow-x:auto;">' + text + '</pre>' +
+                '<button onclick="navigator.clipboard.writeText(this.parentNode.querySelector(\'pre\').textContent); this.textContent=\'Скопировано!\';" style="padding:10px 20px;background:#4a76a8;color:white;border:none;border-radius:5px;cursor:pointer;margin-right:10px;">Скопировать</button>' +
+                '<button onclick="window.open(\'https://vk.com/im\', \'_blank\'); this.parentNode.parentNode.remove();" style="padding:10px 20px;background:#4a76a8;color:white;border:none;border-radius:5px;cursor:pointer;">Открыть VK</button>' +
+                '<button onclick="this.parentNode.parentNode.remove()" style="padding:10px 20px;background:#999;color:white;border:none;border-radius:5px;cursor:pointer;margin-left:10px;">Закрыть</button>' +
+                '</div>';
+            document.body.appendChild(modal);
+        }
+
+        function scheduleReview() {
+            document.getElementById('scheduleModal').style.display = 'block';
+        }
+
+        function closeScheduleModal() {
+            document.getElementById('scheduleModal').style.display = 'none';
+        }
+
+        function confirmSchedule() {
+            const dateTime = document.getElementById('scheduleDateTime').value;
+            if (!dateTime) {
+                showToast('Выберите дату и время');
+                return;
+            }
+
+            // TODO: Реализовать отложенную публикацию через VK API
+            showToast('Напоминание запланировано!');
+            closeScheduleModal();
+        }
+
+        // ========================================================================
+        // ЭКСПОРТ PDF
+        // ========================================================================
+
+        function exportPDF() {
+            if (!currentClientData || !window.lastResultData) {
+                showToast('Сначала пройдите тренировку');
+                return;
+            }
+
+            var userResp = window.lastResultData.user_answer || document.getElementById('user_response').value;
+            var recs = window.lastResultData.recommendations;
+            var recText = '';
+            if (recs && recs.length > 0) {
+                for (var i = 0; i < recs.length; i++) {
+                    recText += '• ' + recs[i] + '\n';
+                }
+            } else {
+                recText = 'Нет';
+            }
+
+            var htmlContent = '<html><head><meta charset="UTF-8"><title>Кейс</title></head>' +
+                '<body style="font-family: Arial, sans-serif; padding: 20px; color: #333;">' +
+                '<h1 style="color: #2d5a7b; text-align: center;">Разобранный кейс</h1>' +
+                '<p style="text-align: center; color: #666;">Дата: ' + new Date().toLocaleDateString('ru-RU') + '</p>' +
+                '<h2 style="color: #2d5a7b;">Ситуация</h2>' +
+                '<p><strong>Тип:</strong> ' + (currentClientData.client_type || currentClientData.secret_type || 'Неизвестно') + '</p>' +
+                '<p><strong>Категория:</strong> ' + (currentClientData.category || 'Не указана') + '</p>' +
+                '<p><strong>Клиент:</strong> ' + (currentClientData.client_name || 'Неизвестно') + '</p>' +
+                '<h2 style="color: #2d5a7b;">Сообщение клиента</h2>' +
+                '<p style="background: #f5f5f5; padding: 10px;">' + currentClientData.client_message + '</p>' +
+                '<h2 style="color: #2d5a7b;">Ваш ответ</h2>' +
+                '<p style="background: #f5f5f5; padding: 10px;">' + userResp + '</p>' +
+                '<h2 style="color: #2d5a7b;">Оценка: ' + window.lastResultData.score + '/10</h2>' +
+                '<h2 style="color: #2d5a7b;">Рекомендации</h2>' +
+                '<pre style="background: #f5f5f5; padding: 10px; white-space: pre-wrap;">' + recText + '</pre>' +
+                '<h2 style="color: #2d5a7b;">Эталонный ответ</h2>' +
+                '<pre style="background: #f5f5f5; padding: 10px; white-space: pre-wrap;">' + window.lastResultData.improved_response + '</pre>' +
+                '</body></html>';
+
+            var printWindow = window.open('', '_blank');
+            if (printWindow) {
+                printWindow.document.write(htmlContent);
+                printWindow.document.close();
+                printWindow.print();
+                showToast('Откройте "Сохранить как PDF" в диалоге печати');
+            } else {
+                showToast('Разрешите всплывающие окна для печати');
+            }
+        }
+
+        // ========================================================================
+        // КОПИРОВАНИЕ
+        // ========================================================================
+
         function copyImproved() {
             const improvedText = document.getElementById('improved_response_text').textContent;
             navigator.clipboard.writeText(improvedText).then(() => {
@@ -724,8 +1590,9 @@
         }
 
         // ========================================================================
-        // Утилиты
+        // УТИЛИТЫ
         // ========================================================================
+
         function showError(elementId, message) {
             const el = document.getElementById(elementId);
             el.textContent = message;
@@ -740,12 +1607,25 @@
             });
         }
 
-        function showToast() {
+        function showToast(message) {
             const toast = document.getElementById('toast');
+            if (message) toast.textContent = message;
             toast.classList.add('visible');
             setTimeout(() => {
                 toast.classList.remove('visible');
             }, 2000);
+        }
+
+        function clearForm() {
+            document.getElementById('client_type').value = '';
+            document.getElementById('category').value = '';
+            document.getElementById('client_name').value = '';
+            document.getElementById('user_response').value = '';
+            document.getElementById('client_message_block').classList.remove('visible');
+            document.getElementById('result_block').classList.remove('visible');
+            document.getElementById('hintBlock').classList.remove('visible');
+            currentClientData = null;
+            window.lastResultData = null;
         }
     </script>
 </body>

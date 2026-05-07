@@ -1,0 +1,13 @@
+<html>
+<head><meta charset="UTF-8"><title>Simple Test</title></head>
+<body>
+<h1>Simple Test</h1>
+<button id="btn">Click Me</button>
+<div id="out"></div>
+<script>
+document.getElementById('btn').onclick = function() {
+    document.getElementById('out').innerHTML = 'Button clicked at ' + new Date();
+};
+</script>
+</body>
+</html>

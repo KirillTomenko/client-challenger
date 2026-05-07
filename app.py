@@ -6,13 +6,16 @@ Flask-приложение для отработки навыков коммун
 
 import os
 import random
-from flask import Flask, render_template, request, jsonify
+import sqlite3
+import json
+from datetime import datetime
+from flask import Flask, render_template, request, jsonify, g, send_from_directory
 from dotenv import load_dotenv
 
 # Загрузка переменных окружения из .env файла
 load_dotenv()
 
-app = Flask(__name__)
+app = Flask(__name__, static_folder='static')
 
 # ============================================================================
 # КОНФИГУРАЦИЯ
@@ -21,11 +24,61 @@ app = Flask(__name__)
 # Проверка наличия API ключа
 USE_API = bool(os.getenv("PROXY_API_KEY"))
 
+# VK API конфигурация
+VK_APP_ID = os.getenv("VK_APP_ID", "")
+VK_REDIRECT_URI = os.getenv("VK_REDIRECT_URI", "http://127.0.0.1:5000/vk-callback")
+
+# ============================================================================
+# БАЗА ДАННЫХ SQLite
+# ============================================================================
+
+DATABASE = 'cases.db'
+
+def get_db():
+    """Получение подключения к базе данных"""
+    db = getattr(g, '_database', None)
+    if db is None:
+        db = g._database = sqlite3.connect(DATABASE)
+        db.row_factory = sqlite3.Row
+    return db
+
+@app.teardown_appcontext
+def close_connection(exception):
+    """Закрытие подключения к БД при завершении запроса"""
+    db = getattr(g, '_database', None)
+    if db is not None:
+        db.close()
+
+def init_db():
+    """Инициализация таблицы кейсов"""
+    conn = sqlite3.connect(DATABASE)
+    cursor = conn.cursor()
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS cases (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            client_type TEXT NOT NULL,
+            category TEXT NOT NULL,
+            client_name TEXT NOT NULL,
+            client_message TEXT NOT NULL,
+            user_answer TEXT NOT NULL,
+            score INTEGER NOT NULL,
+            improved_answer TEXT NOT NULL,
+            tags TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            exam_mode BOOLEAN DEFAULT 0,
+            exam_scores TEXT
+        )
+    ''')
+    conn.commit()
+    conn.close()
+
+# Инициализация БД при запуске
+init_db()
+
 # ============================================================================
 # ШАБЛОННЫЕ ДАННЫЕ (используются когда нет API)
 # ============================================================================
 
-# Словарь шаблонных сообщений от клиентов
 CLIENT_TEMPLATES = {
     "Агрессивный": {
         "Сроки": "Что за херня?! Я сказал сделать это за два дня, а вы уже неделю ничего не делаете! Когда уже будет готово?!",
@@ -76,36 +129,18 @@ CLIENT_TEMPLATES = {
 # ============================================================================
 
 def generate_client_template(client_type, category, client_name):
-    """
-    Генерирует текст клиента на основе шаблона.
-    Используется когда нет API ключа.
-    """
+    """Генерирует текст клиента на основе шаблона."""
     template = CLIENT_TEMPLATES.get(client_type, {}).get(category, "Здравствуйте! У меня есть вопрос к вам.")
     return f"{client_name}: {template}"
 
 
 def generate_client_api(client_type, category, client_name):
-    """
-    TODO: Реализовать вызов proxy API для генерации клиента.
-
-    Пример структуры запроса:
-    - URL: https://api.proxyapi.ru/v1/chat/completions
-    - Method: POST
-    - Headers: Authorization: Bearer PROXY_API_KEY
-    - Body: model, messages with prompt
-
-    Промпт должен содержать: тип клиента, категорию, имя клиента,
-    требование написать реалистичное сообщение (2-4 предложения).
-    """
-    # Временная заглушка - возвращаем шаблон
+    """TODO: Реализовать вызов proxy API для генерации клиента."""
     return generate_client_template(client_type, category, client_name)
 
 
 def evaluate_response_template(user_response, client_name, client_type, tone):
-    """
-    Оценивает ответ пользователя на основе шаблонов.
-    Используется когда нет API ключа.
-    """
+    """Оценивает ответ пользователя на основе шаблонов."""
     score = 5
     recommendations = []
 
@@ -164,7 +199,7 @@ def evaluate_response_template(user_response, client_name, client_type, tone):
         improved += "Скоро всё исправим, не переживайте!\n\nС уважением,"
     elif tone == "brief":
         improved += f"{client_name}, понял. Скоро исправлю.\n\nС уважением,"
-    else:  # empathetic
+    else:
         improved += f"{client_name}, понимаю ваши опасения. Это действительно важный вопрос.\n\n"
         improved += "Давайте разберёмся вместе. Скоро свяжусь с вами.\n\nС уважением,"
 
@@ -172,23 +207,121 @@ def evaluate_response_template(user_response, client_name, client_type, tone):
 
 
 def evaluate_response_api(user_response, client_name, client_type, tone):
-    """
-    TODO: Реализовать вызов proxy API для оценки ответа.
-
-    Пример структуры запроса:
-    - URL: https://api.proxyapi.ru/v1/chat/completions
-    - Method: POST
-    - Headers: Authorization: Bearer PROXY_API_KEY
-
-    Промпт должен содержать:
-    - Имя клиента, тип клиента, выбранный тон
-    - Текст ответа пользователя
-    - Инструкция: дать оценку 1-10, рекомендации, улучшенный ответ
-    - Формат вывода: ОЦЕНКА, РЕКОМЕНДАЦИИ, УЛУЧШЕННЫЙ ОТВЕТ
-
-    Временная заглушка - возвращаем шаблонную оценку
-    """
+    """TODO: Реализовать вызов proxy API для оценки ответа."""
     return evaluate_response_template(user_response, client_name, client_type, tone)
+
+
+# ============================================================================
+# РЕЖИМ ЭКЗАМЕНА - РАСШИРЕННАЯ ОЦЕНКА
+# ============================================================================
+
+def evaluate_exam_mode(user_response, client_name, tone):
+    """
+    Расширенная оценка для режима экзамена.
+    Оценивает: тон, эмпатия, структура, профессионализм (каждый 0-10)
+    """
+    scores = {
+        "tone": 5,
+        "empathy": 5,
+        "structure": 5,
+        "professionalism": 5
+    }
+    recommendations = []
+
+    # Оценка тона
+    if tone == "official":
+        if any(w in user_response.lower() for w in ["уважаемый", "господин", "госпожа", "с уважением"]):
+            scores["tone"] = 8
+        else:
+            scores["tone"] = 5
+            recommendations.append("Используйте официальные обращения")
+    elif tone == "friendly":
+        if any(w in user_response.lower() for w in ["привет", "добрый", "рады"]):
+            scores["tone"] = 8
+        else:
+            scores["tone"] = 5
+    elif tone == "empathetic":
+        if any(w in user_response.lower() for w in ["понимаю", "сочувствую", "непросто"]):
+            scores["tone"] = 8
+        else:
+            scores["tone"] = 5
+
+    # Оценка эмпатии
+    empathy_words = ["понимаю", "сочувствую", "вижу", "знаю", "непросто", "важно"]
+    if any(w in user_response.lower() for w in empathy_words):
+        scores["empathy"] = 8
+        if client_name.lower() not in user_response.lower():
+            scores["empathy"] -= 1
+            recommendations.append("Обратитесь к клиенту по имени для большей эмпатии")
+    else:
+        scores["empathy"] = 4
+        recommendations.append("Добавьте выражения эмпатии")
+
+    # Оценка структуры
+    has_greeting = any(w in user_response.lower() for w in ["здравствуйте", "привет", "добрый"])
+    has_body = len(user_response.split()) > 15
+    has_closing = any(w in user_response.lower() for w in ["с уважением", "спасибо", "хорошего"])
+
+    if has_greeting and has_body and has_closing:
+        scores["structure"] = 9
+    elif has_greeting and has_body:
+        scores["structure"] = 6
+    else:
+        scores["structure"] = 4
+        recommendations.append("Используйте структуру: приветствие → основная часть → завершение")
+
+    # Оценка профессионализма
+    bad_words = ["дурак", "идиот", "тупой", "безрукий", "неумеха"]
+    if any(w in user_response.lower() for w in bad_words):
+        scores["professionalism"] = 2
+        recommendations.append("Избегайте негативных выражений")
+    elif len(user_response.split()) > 20:
+        scores["professionalism"] = 8
+    else:
+        scores["professionalism"] = 5
+        recommendations.append("Расширьте ответ для большей профессиональности")
+
+    # Итоговая оценка
+    total_score = sum(scores.values()) / 4
+    total_score = max(1, min(10, round(total_score)))
+
+    return total_score, scores, recommendations
+
+
+# ============================================================================
+# РЕЖИМ НАСТАВНИКА - ПОДСКАЗКИ
+# ============================================================================
+
+def get_hint(user_response, client_name):
+    """
+    Возвращает короткую подсказку (1-2 предложения) без спойлеров.
+    """
+    if not user_response or len(user_response.strip()) < 5:
+        return "Начните писать ответ клиенту..."
+
+    # Проверяем наличие обращения по имени
+    if client_name.lower() not in user_response.lower():
+        return "Попробуйте обратиться к клиенту по имени в начале ответа."
+
+    # Проверяем наличие приветствия
+    greetings = ["здравствуйте", "привет", "добрый день", "доброе утро"]
+    if not any(g in user_response.lower() for g in greetings):
+        return "Добавьте приветствие в начале ответа."
+
+    # Проверяем длину ответа
+    if len(user_response.split()) < 10:
+        return "Ваш ответ слишком короткий. Расширьте его, добавив больше деталей."
+
+    # Проверяем наличие эмпатии
+    empathy_words = ["понимаю", "сочувствую", "вижу", "знаю"]
+    if not any(w in user_response.lower() for w in empathy_words):
+        return "Попробуйте показать понимание ситуации клиента."
+
+    # Проверяем наличие конкретики
+    if "?" not in user_response and "!" not in user_response:
+        return "Добавьте конкретные действия или предложения в ответ."
+
+    return "Хорошее начало! Продолжайте в том же духе."
 
 
 # ============================================================================
@@ -197,16 +330,29 @@ def evaluate_response_api(user_response, client_name, client_type, tone):
 
 @app.route('/')
 def index():
-    """Главная страница - отображает форму тренажёра"""
-    return render_template('index.html', use_api=USE_API)
+    """Главная страница"""
+    return render_template('index.html', use_api=USE_API, vk_app_id=VK_APP_ID)
 
+
+@app.route('/test')
+def test_page():
+    """Тестовая страница"""
+    return render_template('index_test.html')
+
+
+@app.route('/min')
+def minimal():
+    """Минимальная страница"""
+    return send_from_directory(app.static_folder, 'minimal.html')
+
+
+# ---------------------------------------------------------------------------
+# Существующие маршруты (без изменений)
+# ---------------------------------------------------------------------------
 
 @app.route('/generate', methods=['POST'])
 def generate_client():
-    """
-    Генерирует текст сложного клиента.
-    Использует API если доступен и выбрано, иначе - шаблоны.
-    """
+    """Генерирует текст сложного клиента"""
     data = request.get_json()
 
     client_type = data.get('client_type')
@@ -214,14 +360,12 @@ def generate_client():
     client_name = data.get('client_name', 'Клиент')
     use_ai = data.get('use_ai', False)
 
-    # Валидация
     if not client_type or not category:
         return jsonify({'error': 'Выберите тип и категорию клиента'}), 400
 
     if not client_name:
         return jsonify({'error': 'Укажите имя клиента'}), 400
 
-    # Выбор метода генерации
     if USE_API and use_ai:
         client_message = generate_client_api(client_type, category, client_name)
     else:
@@ -237,10 +381,7 @@ def generate_client():
 
 @app.route('/evaluate', methods=['POST'])
 def evaluate_response():
-    """
-    Оценивает ответ пользователя.
-    Использует API если доступен и выбрано, иначе - шаблоны.
-    """
+    """Оценивает ответ пользователя"""
     data = request.get_json()
 
     user_response = data.get('user_response', '').strip()
@@ -248,29 +389,251 @@ def evaluate_response():
     client_type = data.get('client_type', '')
     tone = data.get('tone', 'official')
     use_ai = data.get('use_ai', False)
+    exam_mode = data.get('exam_mode', False)
 
-    # Валидация
     if not user_response:
         return jsonify({'error': 'Введите ваш ответ'}), 400
 
     if not client_name:
         return jsonify({'error': 'Сначала сгенерируйте клиента'}), 400
 
-    # Выбор метода оценки
-    if USE_API and use_ai:
-        score, recommendations, improved = evaluate_response_api(
-            user_response, client_name, client_type, tone
-        )
+    if exam_mode:
+        # Режим экзамена - расширенная оценка
+        total_score, scores, recommendations = evaluate_exam_mode(user_response, client_name, tone)
+        return jsonify({
+            'score': total_score,
+            'detailed_scores': scores,
+            'recommendations': recommendations,
+            'improved_response': evaluate_response_template(user_response, client_name, client_type, tone)[2]
+        })
     else:
-        score, recommendations, improved = evaluate_response_template(
-            user_response, client_name, client_type, tone
-        )
+        # Обычный режим
+        if USE_API and use_ai:
+            score, recommendations, improved = evaluate_response_api(
+                user_response, client_name, client_type, tone
+            )
+        else:
+            score, recommendations, improved = evaluate_response_template(
+                user_response, client_name, client_type, tone
+            )
+
+        return jsonify({
+            'score': score,
+            'recommendations': recommendations,
+            'improved_response': improved
+        })
+
+
+# ---------------------------------------------------------------------------
+# РЕЖИМ ЭКЗАМЕНА
+# ---------------------------------------------------------------------------
+
+@app.route('/exam/generate', methods=['POST'])
+def exam_generate():
+    """
+    Генерирует случайного клиента для режима экзамена.
+    Без подсказок о типе клиента.
+    """
+    client_types = list(CLIENT_TEMPLATES.keys())
+    categories = ["Сроки", "Стоимость", "Технические вопросы", "Возврат/Гарантия", "Другое"]
+
+    random_type = random.choice(client_types)
+    random_category = random.choice(categories)
+
+    # Имя генерируется случайно
+    names = ["Алексей", "Мария", "Иван", "Елена", "Дмитрий", "Анна"]
+    client_name = random.choice(names)
+
+    # Генерация сообщения
+    if USE_API:
+        client_message = generate_client_api(random_type, random_category, client_name)
+    else:
+        client_message = generate_client_template(random_type, random_category, client_name)
+
+    # Возвращаем данные БЕЗ типа клиента (это подсказка!)
+    return jsonify({
+        'client_message': client_message,
+        'client_name': client_name,
+        'category': random_category,
+        'secret_type': random_type  # Скрыто от пользователя
+    })
+
+
+# ---------------------------------------------------------------------------
+# РЕЖИМ НАСТАВНИКА - API ПОДСКАЗОК
+# ---------------------------------------------------------------------------
+
+@app.route('/api/hint', methods=['POST'])
+def api_hint():
+    """
+    Возвращает подсказку на основе текущего текста ответа.
+    """
+    data = request.get_json()
+    user_response = data.get('user_response', '')
+    client_name = data.get('client_name', 'Клиент')
+
+    hint = get_hint(user_response, client_name)
+    return jsonify({'hint': hint})
+
+
+# ---------------------------------------------------------------------------
+# РАБОТА С КЕЙСАМИ (SQLite)
+# ---------------------------------------------------------------------------
+
+@app.route('/api/cases/save', methods=['POST'])
+def save_case():
+    """
+    Сохраняет кейс в базу данных.
+    """
+    data = request.get_json()
+
+    client_type = data.get('client_type')
+    category = data.get('category')
+    client_name = data.get('client_name')
+    client_message = data.get('client_message')
+    user_answer = data.get('user_answer')
+    score = data.get('score')
+    improved_answer = data.get('improved_answer')
+    exam_mode = data.get('exam_mode', False)
+    exam_scores = data.get('exam_scores')
+
+    # Генерация тегов
+    tags = f"#{client_type.lower().replace(' ', '_')} #{category.lower().replace('/', '_')}"
+
+    db = get_db()
+    cursor = db.cursor()
+
+    cursor.execute('''
+        INSERT INTO cases (client_type, category, client_name, client_message,
+                          user_answer, score, improved_answer, tags, exam_mode, exam_scores)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ''', (client_type, category, client_name, client_message, user_answer,
+          score, improved_answer, tags, exam_mode, json.dumps(exam_scores) if exam_scores else None))
+
+    db.commit()
+
+    return jsonify({'success': True, 'case_id': cursor.lastrowid})
+
+
+@app.route('/api/cases', methods=['GET'])
+def get_cases():
+    """
+    Получает все кейсы с возможностью фильтрации по тегу.
+    """
+    tag = request.args.get('tag')
+
+    db = get_db()
+    cursor = db.cursor()
+
+    if tag:
+        cursor.execute('''
+            SELECT * FROM cases WHERE tags LIKE ? ORDER BY created_at DESC
+        ''', (f'%{tag}%',))
+    else:
+        cursor.execute('SELECT * FROM cases ORDER BY created_at DESC')
+
+    rows = cursor.fetchall()
+    cases = []
+    for row in rows:
+        cases.append({
+            'id': row['id'],
+            'client_type': row['client_type'],
+            'category': row['category'],
+            'client_name': row['client_name'],
+            'client_message': row['client_message'],
+            'user_answer': row['user_answer'],
+            'score': row['score'],
+            'improved_answer': row['improved_answer'],
+            'tags': row['tags'],
+            'created_at': row['created_at'],
+            'exam_mode': bool(row['exam_mode'])
+        })
+
+    return jsonify(cases)
+
+
+@app.route('/api/cases/<int:case_id>', methods=['GET'])
+def get_case(case_id):
+    """Получает конкретный кейс по ID"""
+    db = get_db()
+    cursor = db.cursor()
+    cursor.execute('SELECT * FROM cases WHERE id = ?', (case_id,))
+    row = cursor.fetchone()
+
+    if not row:
+        return jsonify({'error': 'Кейс не найден'}), 404
 
     return jsonify({
-        'score': score,
-        'recommendations': recommendations,
-        'improved_response': improved
+        'id': row['id'],
+        'client_type': row['client_type'],
+        'category': row['category'],
+        'client_name': row['client_name'],
+        'client_message': row['client_message'],
+        'user_answer': row['user_answer'],
+        'score': row['score'],
+        'improved_answer': row['improved_answer'],
+        'tags': row['tags'],
+        'created_at': row['created_at'],
+        'exam_mode': bool(row['exam_mode'])
     })
+
+
+@app.route('/api/cases/search', methods=['GET'])
+def search_cases():
+    """
+    Поиск кейсов по тексту.
+    """
+    query = request.args.get('q', '')
+
+    if not query:
+        return jsonify([])
+
+    db = get_db()
+    cursor = db.cursor()
+    search_pattern = f'%{query}%'
+
+    cursor.execute('''
+        SELECT * FROM cases
+        WHERE client_message LIKE ? OR user_answer LIKE ? OR improved_answer LIKE ?
+        ORDER BY created_at DESC
+    ''', (search_pattern, search_pattern, search_pattern))
+
+    rows = cursor.fetchall()
+    cases = []
+    for row in rows:
+        cases.append({
+            'id': row['id'],
+            'client_type': row['client_type'],
+            'category': row['category'],
+            'client_name': row['client_name'],
+            'client_message': row['client_message'],
+            'user_answer': row['user_answer'],
+            'score': row['score'],
+            'improved_answer': row['improved_answer'],
+            'tags': row['tags'],
+            'created_at': row['created_at']
+        })
+
+    return jsonify(cases)
+
+
+# ---------------------------------------------------------------------------
+# VK API MARKPOTOЫ
+# ---------------------------------------------------------------------------
+
+@app.route('/vk-callback', methods=['GET'])
+def vk_callback():
+    """
+    OAuth callback для ВКонтакте.
+    """
+    code = request.args.get('code')
+    if not code:
+        return jsonify({'error': 'Код авторизации не получен'}), 400
+
+    # TODO: Обменять code на access_token
+    # https://oauth.vk.com/access_token?client_id=APP_ID&client_secret=APP_SECRET&code=CODE&redirect_uri=REDIRECT_URI
+
+    return render_template('index.html', use_api=USE_API, vk_app_id=VK_APP_ID)
 
 
 # ============================================================================
@@ -280,5 +643,6 @@ def evaluate_response():
 if __name__ == '__main__':
     print(f"Запуск приложения...")
     print(f"Режим API: {'ВКЛ' if USE_API else 'ВЫКЛ'}")
+    print(f"VK App ID: {'настроен' if VK_APP_ID else 'не настроен'}")
     print(f"Адрес: http://127.0.0.1:5000")
     app.run(debug=True)
